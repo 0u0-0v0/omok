@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="오목 스캐너">
+<link rel="apple-touch-icon" href="icon-192.png">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI 오목 데이터 스캐너</title>
+    <!-- 세련된 현대적 폰트 (Pretendard) -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <style>
+        :root {
+            /* 토스(Toss) 앱 스타일의 모던/클린 컬러 팔레트 */
+            --bg-body: #F3F4F6;
+            --bg-app: #FFFFFF;
+            
+            --primary: #3182CE;       /* 신뢰감 있는 맑은 파랑 */
+            --primary-hover: #2B6CB0;
+            --secondary: #F1F5F9;     /* 매우 연한 회색 */
+            
+            --success: #10B981;
+            --danger: #EF4444;
+            --warning: #F59E0B;
+            
+            --text-main: #111827;
+            --text-sub: #6B7280;
+            
+            --board-bg: #E5C392;      /* 고급스러운 무광 우드톤 */
+            --board-line: #374151;
+            
+            /* 랭킹 뱃지 컬러 */
+            --rank1: #F59E0B; /* 골드 */
+            --rank2: #9CA3AF; /* 실버 */
+            --rank3: #D97706; /* 브론즈 */
+            --rank4: #60A5FA; /* 블루 */
+            --rank5: #A78BFA; /* 퍼플 */
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* 스마트폰 컨테이너 */
+        .app-container {
+            width: 100%;
+            max-width: 420px;
+            height: 100vh;
+            max-height: 900px;
+            background-color: var(--bg-app);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+        }
+        
+        @media (min-width: 421px) {
+            .app-container { border-radius: 24px; height: 95vh; margin: 20px 0; border: 1px solid #E5E7EB; }
+        }
+
+        /* 상단 헤더 */
+        .header {
+            padding: 24px 20px 16px;
+            background-color: #FFFFFF;
+            border-bottom: 1px solid #F3F4F6;
+            z-index: 10;
+        }
+
+        .title {
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: var(--text-main);
+            margin-bottom: 20px;
+            letter-spacing: -0.5px;
+        }
+        
+        /* 스테이지 탭 (Pill 디자인) */
+        .stage-selector { 
+            display: flex; 
+            background-color: var(--secondary);
+            border-radius: 14px;
+            padding: 4px;
+        }
+        .stage-btn { 
+            flex: 1; 
+            padding: 10px 0; 
+            font-size: 0.9rem; 
+            font-weight: 700;
+            color: var(--text-sub);
+            background: transparent;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .stage-btn.active { 
+            background-color: #FFFFFF; 
+            color: var(--primary); 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        /* 미션 카드 */
+        .mission-card {
+            margin: 20px 20px 10px;
+            background-color: #F8FAFC;
+            border-radius: 16px;
+            padding: 18px;
+            display: flex;
+            gap: 14px;
+        }
+
+        .icon-box { 
+            width: 42px; height: 42px; 
+            background-color: #E0E7FF; 
+            border-radius: 12px; 
+            display: flex; justify-content: center; align-items: center;
+            font-size: 1.3rem;
+            flex-shrink: 0;
+        }
+        
+        .mission-content { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+        .mission-title { font-size: 0.85rem; font-weight: 800; color: var(--primary); }
+        .mission-text { font-size: 0.95rem; line-height: 1.5; font-weight: 600; color: var(--text-main); word-break: keep-all;}
+        
+        .btn-hint { 
+            align-self: flex-start; 
+            background: none; color: var(--text-sub); 
+            border: 1px solid #D1D5DB; border-radius: 20px; 
+            padding: 6px 14px; font-size: 0.8rem; font-weight: 700;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .btn-hint:active { background-color: #E5E7EB; }
+        
+        .hint-text { 
+            font-size: 0.85rem; color: #4B5563; display: none; line-height: 1.5; 
+            background-color: #FEF3C7; padding: 12px; border-radius: 10px; 
+            margin-top: 8px; font-weight: 500;
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* 바둑판 영역 */
+        .board-container { 
+            flex: 1; display: flex; justify-content: center; align-items: center; 
+            padding: 0 20px; 
+        }
+        .omok-board {
+            width: 100%; aspect-ratio: 1;
+            background-color: var(--board-bg);
+            border-radius: 8px;
+            display: grid; grid-template-columns: repeat(15, 1fr); grid-template-rows: repeat(15, 1fr);
+            padding: 2.5%; position: relative;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.1), 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .cell { position: relative; cursor: pointer; }
+        .cell::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background-color: var(--board-line); transform: translateY(-50%); opacity: 0.8;}
+        .cell::after { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background-color: var(--board-line); transform: translateX(-50%); opacity: 0.8;}
+        .cell.top-edge::after { top: 50%; } .cell.bottom-edge::after { bottom: 50%; }
+        .cell.left-edge::before { left: 50%; } .cell.right-edge::before { right: 50%; }
+
+        .star-point {
+            position: absolute; width: 22%; height: 22%; background-color: var(--board-line);
+            border-radius: 50%; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1;
+        }
+
+        /* 고급스러운 3D 바둑돌 */
+        .stone {
+            position: absolute; width: 88%; height: 88%; left: 6%; top: 6%; z-index: 2; 
+            border-radius: 50%; box-shadow: 1px 2px 4px rgba(0,0,0,0.4);
+            transition: all 0.2s;
+        }
+        .stone.black { background: radial-gradient(circle at 35% 35%, #555555 0%, #111827 80%, #000000 100%); }
+        .stone.white { background: radial-gradient(circle at 35% 35%, #FFFFFF 0%, #F3F4F6 60%, #D1D5DB 100%); border: 1px solid #9CA3AF; }
+
+        /* 유저 타겟 (부드러운 포커스 효과) */
+        .target-marker {
+            position: absolute; width: 130%; height: 130%; left: -15%; top: -15%;
+            z-index: 3; pointer-events: none;
+            border: 3px solid var(--primary); border-radius: 50%;
+            background-color: rgba(59, 130, 246, 0.2);
+            animation: pulse-border 1.5s infinite alternate;
+        }
+        @keyframes pulse-border { 0% { transform: scale(0.9); opacity: 0.8;} 100% { transform: scale(1.05); opacity: 0.2;} }
+
+        /* 랭킹 뱃지 */
+        .rank-badge {
+            position: absolute; width: 100%; height: 100%; left: 0; top: 0; z-index: 5;
+            display: flex; justify-content: center; align-items: center;
+            color: #fff; font-size: 14px; font-weight: 800;
+            border-radius: 50%; cursor: pointer;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.3); 
+            animation: bounce-in 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            border: 2px solid rgba(255,255,255,0.9);
+        }
+        @keyframes bounce-in { 0%{transform:scale(0)} 80%{transform:scale(1.15)} 100%{transform:scale(1)} }
+
+        .r-1 { background-color: var(--rank1); font-size: 16px; z-index: 6;}
+        .r-2 { background-color: var(--rank2); }
+        .r-3 { background-color: var(--rank3); }
+        .r-4 { background-color: var(--rank4); }
+        .r-5 { background-color: var(--rank5); }
+
+        /* 하단 액션 버튼 */
+        .action-bar { padding: 20px; background-color: #FFFFFF; }
+        .btn-main { 
+            width: 100%; padding: 18px; font-size: 1.1rem; font-weight: 800; color: #fff; 
+            background-color: #D1D5DB; border: none; border-radius: 16px;
+            transition: all 0.2s ease; cursor: not-allowed;
+        }
+        .btn-main.ready { 
+            background-color: var(--primary); 
+            box-shadow: 0 8px 16px -4px rgba(59, 130, 246, 0.4); 
+            cursor: pointer; 
+        }
+        .btn-main.ready:active { transform: translateY(2px); box-shadow: 0 4px 8px -4px rgba(59, 130, 246, 0.4); }
+
+        /* 결과 모달 */
+        .modal-overlay {
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(17, 24, 39, 0.5); z-index: 100;
+            display: none; justify-content: center; align-items: center; padding: 24px;
+            backdrop-filter: blur(5px);
+        }
+        .modal-content {
+            width: 100%; padding: 32px 24px; text-align: center;
+            background-color: #FFFFFF; border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            animation: pop-up 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes pop-up { 0% { transform: scale(0.9); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+        .result-icon { font-size: 3.5rem; margin-bottom: 12px; }
+        .result-title { font-size: 1.6rem; font-weight: 900; margin-bottom: 8px; color: var(--text-main);}
+        .title-success { color: var(--primary); }
+        .title-fail { color: var(--danger); }
+        .result-desc { font-size: 1rem; line-height: 1.5; color: var(--text-sub); margin-bottom: 24px; word-break: keep-all; font-weight: 500;}
+        
+        .score-box { background-color: #F8FAFC; border-radius: 16px; padding: 20px; margin-bottom: 24px; text-align: left; }
+        .score-row { display: flex; justify-content: space-between; margin-bottom: 12px; color: var(--text-main); font-size: 0.95rem; font-weight: 600;}
+        .score-row:last-child { margin-bottom: 0; }
+        .score-val { color: var(--primary); font-weight: 900; font-family: monospace; font-size: 1.1rem;}
+
+        /* 영수증 (상세 분석 내역) 바텀시트 */
+        .reason-modal {
+            position: absolute; bottom: -100%; left: 0; right: 0;
+            background-color: #FFFFFF;
+            padding: 24px 24px 40px; z-index: 110; 
+            transition: bottom 0.4s cubic-bezier(0.175, 0.885, 0.32, 1);
+            display: flex; flex-direction: column; max-height: 85%;
+            border-radius: 28px 28px 0 0; box-shadow: 0 -10px 30px rgba(0,0,0,0.15);
+        }
+        .reason-modal.show { bottom: 0; }
+        
+        .rm-drag-handle { width: 44px; height: 5px; background-color: #E5E7EB; border-radius: 3px; margin: 0 auto 24px; }
+        .rm-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .rm-close { width: 32px; height: 32px; background: #F3F4F6; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 1.2rem; cursor: pointer; color: #6B7280; font-weight: bold; }
+        
+        .receipt { padding: 0; overflow-y: auto; }
+        .receipt-item { display: flex; justify-content: space-between; margin-bottom: 16px; color: var(--text-main); font-size: 0.95rem; font-weight: 600;}
+        .pts-val { color: var(--danger); font-weight: 800; font-family: monospace;}
+        
+        .receipt-total { 
+            display: flex; justify-content: space-between; margin-top: 24px; padding-top: 24px; 
+            border-top: 1px solid #E5E7EB; font-size: 1.15rem; color: var(--text-main); font-weight: 900;
+        }
+        .total-val { color: var(--primary); font-family: monospace; font-size: 1.3rem;}
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <!-- 헤더 -->
+        <div class="header">
+            <div class="title">AI 오목 스캐너</div>
+            <div class="stage-selector">
+                <button class="stage-btn active" onclick="loadStage(1)">Lv.1 공격</button>
+                <button class="stage-btn" onclick="loadStage(2)">Lv.2 수비</button>
+                <button class="stage-btn" onclick="loadStage(3)">Lv.3 전술</button>
+                <button class="stage-btn" onclick="loadStage(4)">🔥Lv.4 실전</button>
+            </div>
+        </div>
+
+        <!-- 미션 보드 -->
+        <div class="mission-card">
+            <div class="icon-box">🧠</div>
+            <div class="mission-content">
+                <div class="mission-title">MISSION</div>
+                <div class="mission-text" id="missionText">로딩 중입니다...</div>
+                <button class="btn-hint" onclick="toggleHint()">💡 단서 확인하기</button>
+                <div class="hint-text" id="hintText">힌트 텍스트</div>
+            </div>
+        </div>
+
+        <!-- 오목판 -->
+        <div class="board-container">
+            <div class="omok-board" id="board">
+                <!-- JS 렌더링 -->
+            </div>
+        </div>
+
+        <!-- 액션 버튼 -->
+        <div class="action-bar">
+            <button class="btn-main" id="btnAction" onclick="runAnalysis()">
+                빈칸을 터치해 예측해 보세요
+            </button>
+        </div>
+
+        <!-- 결과 모달 -->
+        <div class="modal-overlay" id="resultModal">
+            <div class="modal-content">
+                <div class="result-icon" id="modalIcon">🎉</div>
+                <div id="modalStamp" class="result-title title-success">분석 일치!</div>
+                <div id="modalDesc" class="result-desc">가장 훌륭한 요충지를 찾아냈습니다.</div>
+                
+                <div class="score-box">
+                    <div class="score-row"><span>나의 예측 점수</span> <span class="score-val" id="valUser">0 PTS</span></div>
+                    <div class="score-row"><span>AI 1위 데이터</span> <span class="score-val" id="valAi">0 PTS</span></div>
+                </div>
+
+                <button class="btn-main ready" style="padding:18px;" onclick="startReviewMode()">보드에서 1~5위 랭킹 확인</button>
+            </div>
+        </div>
+
+        <!-- 영수증 모달 -->
+        <div class="reason-modal" id="reasonModal">
+            <div class="rm-drag-handle"></div>
+            <div class="rm-header">
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <div id="rmBadge" class="r-1 rank-badge" style="position:relative; width:32px; height:32px; left:0; top:0; animation:none; font-size:15px;">1</div> 
+                    <span style="font-size:1.25rem; font-weight:800; color:var(--text-main);">AI 분석 리포트</span>
+                </div>
+                <div class="rm-close" onclick="closeReasonModal()">✕</div>
+            </div>
+            <div class="receipt" id="rmReceipt"></div>
+            <div style="text-align:center; font-size:0.85rem; color:var(--text-sub); margin-top:28px; font-weight:500;">AI 데이터는 0.01%의 변수도 놓치지 않습니다.</div>
+        </div>
+
+    </div>
+
+    <script>
+        const SIZE = 15;
+        let boardState = Array.from({length: SIZE}, () => Array(SIZE).fill(0)); // 0:빈칸, 1:흑, 2:백
+        let userPick = null;
+        let aiResults = [];
+        let currentStage = 1;
+        let isReviewMode = false;
+
+        // --- 🎯 절대규칙 적용 완벽 알고리즘 가중치 ---
+        const RULES = {
+            WIN_5: 100000000,        // [1순위 절대승리] 1억점: 내가 5목 완성 (게임 즉시 종료)
+            BLOCK_5: 10000000,       // [2순위 필수방어] 1천만점: 상대방 5목 차단
+            
+            OPEN_4: 1000000,         // [3순위] 양방향 4목 창출 (다음 턴 무조건 승리)
+            FOUR_THREE: 900000,      // [4순위] 사삼(4-3) 창출 (방어 불가 공격)
+            DOUBLE_4: 800000,        // [5순위] 쌍사(4-4) 창출
+            
+            BLOCK_OPEN_4: 500000,    // [6순위] 상대방의 양방향 4목 생성 차단
+            
+            DOUBLE_3: 400000,        // [7순위] 쌍삼(3-3) 창출
+            
+            BLOCK_DOUBLE_4: 300000,  // [8순위] 상대의 쌍사(4-4) 위협 차단
+            BLOCK_FOUR_THREE: 200000,// [9순위] 상대의 사삼(4-3) 위협 차단
+            BLOCK_DOUBLE_3: 100000,  // [10순위] 상대의 쌍삼(3-3) 위협 차단
+            
+            CLOSED_4: 10000,         // 한쪽 막힌 4목 (공격 주도권)
+            BLOCK_CLOSED_4: 9000,    // 상대의 한쪽 막힌 4목 차단
+            
+            OPEN_3: 5000,            // 열린 3목 창출
+            BLOCK_OPEN_3: 4000,      // 상대의 열린 3목 차단
+            
+            CENTER_BONUS: 20         // 위치 전술 가산점
+        };
+
+        // --- 🧩 치밀하게 설계된 4단계 시나리오 맵 ---
+        // 불가능한 방어 상황 완벽 제거, 레벨 4 난타전 & 딜레마 극대화
+        const SCENARIOS = {
+            1: [ // 초급 (명확한 공격선 찾기)
+                {
+                    hint: "가로로 4개가 연결된 내 흑돌을 찾으세요! 비어있는 옆자리를 누르면 5목 완성!",
+                    target: [[7,4,1],[7,5,1],[7,6,1],[7,7,1], [4,4,2],[3,8,2]], 
+                    clutter: [[3,3,2],[12,12,2],[4,9,1],[10,2,2],[6,10,1],[8,2,2],[5,5,1],[11,7,2],[2,8,1],[13,4,2]]
+                },
+                {
+                    hint: "세로로 뻗은 흑돌 4개를 찾으세요. 딱 한 칸만 채우면 승리합니다!",
+                    target: [[4,8,1],[5,8,1],[6,8,1],[7,8,1], [4,6,2],[5,10,2]],
+                    clutter: [[5,4,2],[9,11,2],[3,2,1],[11,5,2],[8,12,1],[6,4,2],[2,7,1],[10,3,1],[4,2,2],[13,9,1]]
+                },
+                {
+                    hint: "대각선 방향으로 4개가 연결된 흑돌을 찾으세요. 양 끝 중 하나를 찍으세요!",
+                    target: [[4,4,1],[5,5,1],[6,6,1],[7,7,1], [10,4,2],[2,8,2]], 
+                    clutter: [[8,3,2],[3,9,2],[12,8,1],[4,12,2],[9,10,1],[2,5,2],[11,10,1],[10,1,2],[13,6,1],[5,1,2]]
+                },
+                {
+                    hint: "가운데가 하나 비어있는 흑돌 4목이 있습니다. 그 구멍(10,7)을 채우면 5목!",
+                    target: [[10,5,1],[10,6,1],[10,8,1],[10,9,1], [4,4,2],[6,8,2]], 
+                    clutter: [[5,5,2],[12,4,2],[3,10,1],[7,11,2],[8,3,1],[2,8,2],[4,6,1],[6,2,2],[13,11,1],[1,4,2]]
+                },
+                {
+                    hint: "가로로 나란히 있는 흑돌 3개를 찾아 양쪽 끝 중 하나를 '열린 4목'으로 만들어보세요!",
+                    target: [[6,6,1],[6,7,1],[6,8,1], [4,5,2],[10,6,2]], 
+                    clutter: [[2,3,2],[10,5,2],[4,11,1],[12,9,2],[8,2,1],[3,8,2],[11,12,1],[9,3,2],[1,10,1],[14,4,2]]
+                }
+            ],
+            2: [ // 중급 (완벽하게 방어 가능한 위협 차단)
+                {
+                    hint: "위험합니다! 가로로 백돌 4개가 모여있습니다. 당장 남은 한쪽 끝을 막으세요!",
+                    target: [[5,5,2],[5,6,2],[5,7,2],[5,8,2], [5,4,1]], // 왼쪽이 흑으로 막힌 백의 닫힌 4목 (오른쪽 5,9를 막아야 함)
+                    clutter: [[6,5,1],[8,8,1],[10,4,1],[3,9,1],[12,11,2],[2,3,1],[9,10,2],[11,2,1],[4,1,2],[13,8,1]]
+                },
+                {
+                    hint: "적이 세로 방향으로 5목을 만들려고 합니다. 비어있는 위쪽을 막으세요!",
+                    target: [[4,10,2],[5,10,2],[6,10,2],[7,10,2], [8,10,1]], // 아래가 막힌 백 4목 (위 3,10을 막아야 함)
+                    clutter: [[4,9,1],[6,8,1],[8,7,1],[10,5,2],[3,4,1],[11,12,2],[2,6,1],[12,3,2],[9,2,1],[1,8,2]]
+                },
+                {
+                    hint: "대각선으로 이어진 백돌 4개를 찾으세요. 막지 않으면 바로 게임이 끝납니다!",
+                    target: [[4,9,2],[5,8,2],[6,7,2],[7,6,2], [3,10,1]], // 위가 막힌 백 4목 (아래 8,5를 막아야 함)
+                    clutter: [[4,8,1],[7,5,1],[9,8,1],[11,4,2],[3,11,1],[12,9,2],[2,5,1],[10,1,2],[13,12,1],[5,2,2]]
+                },
+                {
+                    hint: "가운데가 비어있는 백돌 4목이 있습니다. 구멍(9,7)을 안 막으면 양쪽이 뚫려버립니다!",
+                    target: [[9,5,2],[9,6,2],[9,8,2],[9,9,2], [9,4,1]], // 구멍난 4목
+                    clutter: [[8,6,1],[10,7,1],[11,5,1],[4,4,2],[3,8,1],[13,10,2],[2,11,1],[6,2,2],[1,5,1],[12,1,2]]
+                },
+                {
+                    hint: "적이 대각선으로 5목을 만들기 직전! 어지러운 전장에서 적의 4목을 끊으세요!",
+                    target: [[10,4,2],[9,5,2],[8,6,2],[7,7,2], [6,8,1]], // 아래가 막힌 백 4목
+                    clutter: [[10,5,1],[8,8,1],[6,9,1],[4,10,2],[12,3,1],[3,12,2],[5,3,1],[11,10,2],[2,8,1],[13,6,2]]
+                }
+            ],
+            3: [ // 상급 (고급 전술: 쌍삼, 사삼 창출)
+                {
+                    hint: "가로 3목과 세로 3목이 만나는 마법의 교차점(6,7) '쌍삼' 자리를 찾아보세요!",
+                    target: [[6,5,1],[6,6,1], [4,7,1],[5,7,1]], 
+                    clutter: [[4,5,2],[8,8,2],[3,10,1],[10,4,2],[12,9,1],[2,7,2],[9,11,1],[7,3,2],[1,6,1],[13,2,2]]
+                },
+                {
+                    hint: "4목과 3목을 동시에 만드는 '사삼(4-3)' 교차점(8,7)을 찾으면 방어 불가 공격이 됩니다!",
+                    target: [[8,4,1],[8,5,1],[8,6,1], [9,7,1],[10,7,1]], 
+                    clutter: [[8,3,2],[11,7,2],[4,4,1],[6,10,2],[2,8,1],[13,5,2],[5,12,1],[3,2,2],[1,9,1],[12,11,2]]
+                },
+                {
+                    hint: "대각선과 가로가 교차하며 두 개의 3목이 만들어지는 '쌍삼(7,7)'을 상상해 보세요.",
+                    target: [[5,5,1],[6,6,1], [7,5,1],[7,6,1]], 
+                    clutter: [[4,4,2],[7,4,2],[10,10,1],[3,9,2],[11,5,1],[8,12,2],[2,11,1],[12,2,2],[9,3,1],[1,8,2]]
+                },
+                {
+                    hint: "대각선 방향으로 두 개의 4목이 겹치는 '쌍사(7,7)'의 기회가 숨어있습니다.",
+                    target: [[4,4,1],[5,5,1],[6,6,1], [9,5,1],[8,6,1],[6,8,1]], 
+                    clutter: [[3,3,2],[10,4,2],[2,10,1],[11,9,2],[8,11,1],[4,12,2],[12,5,1],[5,2,2],[1,7,1],[13,8,2]]
+                },
+                {
+                    hint: "적의 시선을 분산시키면서 은밀하게 나의 사삼(4-3)을 완성하는 교차점(7,6)을 찾으세요!",
+                    target: [[6,6,1],[8,6,1], [7,5,1],[7,8,1]], 
+                    clutter: [[5,6,2],[9,6,2],[7,4,2],[3,4,1],[11,10,2],[4,11,1],[12,3,2],[2,8,1],[1,5,2],[10,1,1]]
+                }
+            ],
+            4: [ // 헬난이도 (강제 수 읽기와 딜레마. 20수 이상 난타전 설정)
+                {
+                    hint: "어지러운 난타전 속, 내 돌의 '쌍삼' 찬스와 상대방의 '4목'이 동시에 보입니다. 어디를 두시겠습니까?",
+                    target: [[7,7,1],[8,7,1],[6,8,1],[6,9,1], /*흑 3-3 미끼*/ [2,13,2],[3,13,2],[4,13,2],[5,13,2], [1,13,1]], // 백 닫힌 4목 (방어 필수 6,13)
+                    clutter: [[10,4,1],[11,3,2],[5,5,1],[9,9,2],[12,6,1],[4,2,2],[10,11,1],[13,8,2],[14,7,2], [3,6,1], [5,8,2], [8,10,1], [11,6,2]]
+                },
+                {
+                    hint: "적의 공격을 수비할 바엔, 한 수 앞서는 필승 공격을 찾아라! (힌트: 사삼 4-3을 찾아보세요)",
+                    target: [[13,3,2],[13,4,2],[13,5,2], /*백의 열린 3목 (미끼 위협)*/ [7,5,1],[7,6,1],[7,7,1], [6,8,1],[5,8,1]], // 흑 4-3 찬스 (7,8) -> 수비보다 공격이 먼저!
+                    clutter: [[4,4,1],[3,5,2],[9,8,1],[10,9,2],[2,10,1],[6,12,2],[1,11,1],[12,9,2], [8,3,1], [6,4,2], [11,12,1], [14,14,2]]
+                },
+                {
+                    hint: "내 4-3 찬스가 너무 화려해 보이지만, 구석에서 조용히 내 목줄을 노리는 백돌의 4목을 찾아야 합니다.",
+                    target: [[2,12,2],[3,11,2],[4,10,2],[5,9,2], [1,13,1], /*백 대각 닫힌 4목 (6,8 방어 필수)*/ [9,5,1],[9,6,1],[9,8,1],[7,7,1],[8,7,1]], // 흑 4-3 미끼 (9,7)
+                    clutter: [[10,2,2],[12,4,1],[6,3,2],[11,10,1],[13,5,2],[5,2,1], [4,6,2], [8,3,1], [10,12,2], [14,2,1]]
+                },
+                {
+                    hint: "직관에 의존하면 100% 틀립니다. 중앙 난전에 시선을 뺏기지 말고 전체를 스캔하여 닫힌 4목을 막으세요.",
+                    target: [[4,0,2],[5,0,2],[6,0,2],[7,0,2], [3,0,1], /*백 가장자리 닫힌 4목 (8,0 방어 필수)*/ [7,7,1],[7,8,2],[8,7,2],[8,8,1],[6,7,2],[6,8,1]], // 중앙 난전 미끼
+                    clutter: [[10,12,1],[11,11,2],[3,14,1],[2,13,2],[14,5,1],[1,10,2], [9,3,1], [5,10,2], [12,7,1], [13,12,2], [5,5,1], [4,4,2]]
+                },
+                {
+                    hint: "적도 나도 폭풍 공격! 적의 열린 3목 방어? 아니면 나의 강력한 쌍사(4-4) 완성? (힌트: 공격이 최선의 수비)",
+                    target: [[1,3,2],[1,4,2],[1,5,2], /*백 상단 열린 3목 (미끼 위협)*/ [5,5,1],[6,5,1],[8,5,1], [7,3,1],[7,4,1],[7,6,1]], // 흑의 쌍사(4-4) 찬스 (7,5) -> 수비보다 공격이 먼저!
+                    clutter: [[8,2,2],[9,3,1],[4,11,2],[5,12,1],[2,9,1],[13,13,2], [6,10,1], [7,11,2], [14,8,1], [10,4,2], [1,1,2], [12,12,1]]
+                }
+            ]
+        };
+
+        // --- 초기화 ---
+        function initApp() {
+            const boardEl = document.getElementById('board');
+            for (let r = 0; r < SIZE; r++) {
+                for (let c = 0; c < SIZE; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    if(r===0) cell.classList.add('top-edge'); if(r===SIZE-1) cell.classList.add('bottom-edge');
+                    if(c===0) cell.classList.add('left-edge'); if(c===SIZE-1) cell.classList.add('right-edge');
+                    
+                    // 화점 (천원 포함 5곳)
+                    if ((r===3 && c===3) || (r===3 && c===11) || (r===7 && c===7) || (r===11 && c===3) || (r===11 && c===11)) {
+                        const star = document.createElement('div');
+                        star.className = 'star-point';
+                        cell.appendChild(star);
+                    }
+
+                    cell.dataset.r = r; cell.dataset.c = c;
+                    cell.onclick = () => handleCellClick(r, c);
+                    boardEl.appendChild(cell);
+                }
+            }
+            loadStage(1);
+        }
+
+        function loadStage(level) {
+            currentStage = level;
+            isReviewMode = false;
+            
+            document.querySelectorAll('.stage-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.stage-btn')[level-1].classList.add('active');
+
+            boardState = Array.from({length: SIZE}, () => Array(SIZE).fill(0));
+            userPick = null;
+            aiResults = [];
+            
+            document.getElementById('hintText').style.display = 'none';
+            document.getElementById('missionText').innerText = `Lv.${level} 스테이지. 흑돌의 최선의 수는 어디일까요?`;
+
+            const btn = document.getElementById('btnAction');
+            btn.innerText = "빈칸을 터치해 예측해 보세요";
+            btn.className = "btn-main";
+            btn.disabled = true;
+            btn.onclick = runAnalysis;
+
+            closeReasonModal();
+
+            // 랜덤 시나리오 로드
+            const list = SCENARIOS[level];
+            const q = list[Math.floor(Math.random() * list.length)];
+            
+            // 시나리오 돌 배치 (target + clutter 병합 처리)
+            if(q.target) q.target.forEach(s => boardState[s[0]][s[1]] = s[2]);
+            if(q.clutter) q.clutter.forEach(s => boardState[s[0]][s[1]] = s[2]);
+            
+            document.getElementById('hintText').innerText = q.hint;
+            drawBoard();
+        }
+
+        function toggleHint() {
+            const hintEl = document.getElementById('hintText');
+            hintEl.style.display = hintEl.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function drawBoard() {
+            for (let r = 0; r < SIZE; r++) {
+                for (let c = 0; c < SIZE; c++) {
+                    const cell = document.querySelector(`.cell[data-r='${r}'][data-c='${c}']`);
+                    Array.from(cell.children).forEach(child => {
+                        if (!child.classList.contains('star-point')) child.remove();
+                    });
+
+                    if (boardState[r][c] === 1) {
+                        let s = document.createElement('div'); s.className = 'stone black'; cell.appendChild(s);
+                    } else if (boardState[r][c] === 2) {
+                        let s = document.createElement('div'); s.className = 'stone white'; cell.appendChild(s);
+                    }
+
+                    if (userPick && userPick.r === r && userPick.c === c && !isReviewMode) {
+                        let m = document.createElement('div'); m.className = 'target-marker'; cell.appendChild(m);
+                    }
+                }
+            }
+        }
+
+        function handleCellClick(r, c) {
+            if (boardState[r][c] !== 0) return; 
+
+            if (isReviewMode) {
+                const targetCand = aiResults.find(item => item.r === r && item.c === c && item.rank <= 5);
+                if(targetCand) showReasonModal(targetCand);
+                return;
+            }
+
+            userPick = {r, c};
+            drawBoard();
+
+            const btn = document.getElementById('btnAction');
+            btn.innerText = "데이터 스캔 실행하기";
+            btn.className = "btn-main ready";
+            btn.disabled = false;
+        }
+
+        // --- 🧠 딥러닝급 데이터 스캐너 로직 ---
+        function runAnalysis() {
+            if (!userPick) return;
+
+            aiResults = [];
+            for (let r = 0; r < SIZE; r++) {
+                for (let c = 0; c < SIZE; c++) {
+                    if (boardState[r][c] !== 0) continue;
+                    let analysis = evaluatePosition(r, c);
+                    aiResults.push({ r, c, score: analysis.score, details: analysis.details });
+                }
+            }
+
+            // 내림차순 정렬 (높은 점수가 무조건 1위)
+            aiResults.sort((a, b) => b.score - a.score);
+
+            // 동일 점수는 완벽하게 같은 랭킹(공동 순위) 부여 (Dense Ranking)
+            let currentRank = 1;
+            aiResults[0].rank = currentRank;
+            for(let i = 1; i < aiResults.length; i++) {
+                if(aiResults[i].score < aiResults[i-1].score) {
+                    currentRank++;
+                }
+                aiResults[i].rank = currentRank;
+            }
+
+            showResultModal();
+        }
+
+        function evaluatePosition(r, c) {
+            let score = 0;
+            let details = [];
+            const addScore = (pts, msg) => { score += pts; details.push({pts, msg}); };
+
+            let attack = analyzePattern(r, c, 1);
+            let defense = analyzePattern(r, c, 2);
+
+            // [최우선 절대 원칙] 내 5목 완성 시 모든 변수 무시. (양쪽 끝 공동 1위 보장)
+            if (attack.isWin) {
+                addScore(RULES.WIN_5, "내 5목 완성! (즉시 승리 확정)");
+                return { score, details };
+            }
+
+            // 2순위: 상대 5목 완성 방어
+            if (defense.isWin) {
+                addScore(RULES.BLOCK_5, "상대 5목 완성 절대 차단! (방어 필수)");
+                return { score, details };
+            }
+            
+            // 3순위: 양방향 4목 / 사삼 / 쌍사 (필승 공격)
+            if (attack.isOpen4) addScore(RULES.OPEN_4, "내 양방향 4목 창출! (필승 확정)");
+            if (attack.isFourThree) addScore(RULES.FOUR_THREE, "필승 전술: 사삼(4-3) 명당 점령!");
+            if (attack.isDouble4) addScore(RULES.DOUBLE_4, "양동 공격: 쌍사(4-4) 창출!");
+            
+            // 4순위: 치명적 위협 수비
+            if (defense.isOpen4) addScore(RULES.BLOCK_OPEN_4, "상대의 양방향 4목 위협 차단!");
+            if (defense.isDouble4) addScore(RULES.BLOCK_DOUBLE_4, "상대의 쌍사(4-4) 위협 차단!");
+            if (defense.isFourThree) addScore(RULES.BLOCK_FOUR_THREE, "상대의 사삼(4-3) 위협 차단!");
+            
+            // 5순위: 전술적 거점 (쌍삼)
+            if (attack.isDouble3) addScore(RULES.DOUBLE_3, "전술 거점: 쌍삼(3-3) 기회 창출!");
+            if (defense.isDouble3) addScore(RULES.BLOCK_DOUBLE_3, "기회 박탈: 상대의 쌍삼(3-3) 방어!");
+
+            // 6순위: 기본 공격 및 방어
+            if (attack.isClosed4) addScore(RULES.CLOSED_4, "공격 전개: 한쪽 막힌 4목 (상대 수비 유도)");
+            if (defense.isClosed4) addScore(RULES.BLOCK_CLOSED_4, "상대 한쪽 막힌 4목 차단");
+
+            if (attack.isOpen3) addScore(RULES.OPEN_3, "기세 장악: 열린 3목 생성");
+            if (defense.isOpen3) addScore(RULES.BLOCK_OPEN_3, "상대 열린 3목 위협 차단");
+
+            // 7순위: 중앙 위치 보너스 (동점 시 중앙 우선)
+            let centerDist = Math.abs(7 - r) + Math.abs(7 - c);
+            let centerPts = Math.max(0, RULES.CENTER_BONUS - centerDist);
+            if (centerPts > 0) addScore(centerPts, "바둑판 중앙 요충지 가산점");
+
+            return { score, details };
+        }
+
+        function analyzePattern(r, c, playerType) {
+            const dirs = [ {dr:0, dc:1}, {dr:1, dc:0}, {dr:1, dc:1}, {dr:-1, dc:1} ];
+            let counts = { win5: 0, open4: 0, closed4: 0, open3: 0, closed3: 0 };
+
+            dirs.forEach(({dr, dc}) => {
+                let len = 1;
+                let space1 = 0, space2 = 0;
+
+                // 정방향 스캔
+                for(let i=1; i<=4; i++) {
+                    let nr=r+dr*i, nc=c+dc*i;
+                    if(nr<0 || nr>=SIZE || nc<0 || nc>=SIZE) break;
+                    if(boardState[nr][nc] === playerType) len++;
+                    else if(boardState[nr][nc] === 0) { space1++; break; }
+                    else break;
+                }
+                // 역방향 스캔
+                for(let i=1; i<=4; i++) {
+                    let nr=r-dr*i, nc=c-dc*i;
+                    if(nr<0 || nr>=SIZE || nc<0 || nc>=SIZE) break;
+                    if(boardState[nr][nc] === playerType) len++;
+                    else if(boardState[nr][nc] === 0) { space2++; break; }
+                    else break;
+                }
+
+                let trueOpenEnds = (space1 > 0 ? 1 : 0) + (space2 > 0 ? 1 : 0);
+
+                if (len >= 5) counts.win5++;
+                else if (len === 4) {
+                    if (trueOpenEnds === 2) counts.open4++;
+                    else if (trueOpenEnds === 1) counts.closed4++;
+                }
+                else if (len === 3) {
+                    if (trueOpenEnds === 2) counts.open3++;
+                    else if (trueOpenEnds === 1) counts.closed3++;
+                }
+            });
+
+            return {
+                isWin: counts.win5 > 0,
+                isOpen4: counts.open4 > 0,
+                isClosed4: counts.closed4 > 0,
+                isOpen3: counts.open3 > 0,
+                isDouble4: (counts.open4 + counts.closed4) >= 2,
+                isFourThree: (counts.open4 + counts.closed4 >= 1) && (counts.open3 >= 1),
+                isDouble3: counts.open3 >= 2
+            };
+        }
+
+        // --- 모달 결과 처리 ---
+        function showResultModal() {
+            const bestScore = aiResults[0].score;
+            const userScoreData = aiResults.find(item => item.r === userPick.r && item.c === userPick.c);
+            const userScore = userScoreData ? userScoreData.score : 0;
+            
+            // 공동 1위 정답 완벽 처리 (동일 점수 인정)
+            const isCorrect = userScore === bestScore;
+            const modalIcon = document.getElementById('modalIcon');
+            const modalStamp = document.getElementById('modalStamp');
+            const modalDesc = document.getElementById('modalDesc');
+
+            if (isCorrect) {
+                modalIcon.innerText = "🎉";
+                modalStamp.innerText = "분석 일치!";
+                modalStamp.className = "result-title title-success";
+                modalDesc.innerHTML = "놀라운 직관력입니다!<br>데이터 스캐너와 완벽히 일치했습니다.";
+            } else {
+                modalIcon.innerText = "🚨";
+                modalStamp.innerText = "분석 불일치";
+                modalStamp.className = "result-title title-fail";
+                modalDesc.innerHTML = "직관의 한계에 부딪혔습니다.<br>내가 놓친 진짜 요충지를 보드에서 확인해 보세요.";
+            }
+
+            document.getElementById('valUser').innerText = userScore.toLocaleString() + " PTS";
+            document.getElementById('valAi').innerText = bestScore.toLocaleString() + " PTS";
+            document.getElementById('resultModal').style.display = 'flex';
+        }
+
+        function startReviewMode() {
+            document.getElementById('resultModal').style.display = 'none';
+            isReviewMode = true;
+            drawBoard(); 
+
+            // 보드에 1위~5위 뱃지 렌더링
+            const top5List = aiResults.filter(item => item.rank <= 5);
+            top5List.forEach(pos => {
+                const cell = document.querySelector(`.cell[data-r='${pos.r}'][data-c='${pos.c}']`);
+                const badge = document.createElement('div');
+                badge.className = `rank-badge r-${pos.rank}`;
+                badge.innerText = pos.rank;
+                cell.appendChild(badge);
+            });
+
+            document.getElementById('hintText').style.display = 'none';
+            document.getElementById('missionText').innerText = "보드에 나타난 1~5위 뱃지를 터치하면 AI의 상세 리포트를 확인할 수 있습니다.";
+
+            const btn = document.getElementById('btnAction');
+            btn.innerText = "다음 스테이지로 이동하기";
+            btn.className = "btn-main ready";
+            btn.onclick = () => {
+                let next = currentStage < 4 ? currentStage + 1 : 1;
+                loadStage(next);
+            };
+        }
+
+        function showReasonModal(cand) {
+            const modal = document.getElementById('reasonModal');
+            const receipt = document.getElementById('rmReceipt');
+            const badge = document.getElementById('rmBadge');
+
+            badge.innerText = cand.rank;
+            badge.className = `rank-badge r-${cand.rank}`;
+
+            let html = '';
+            cand.details.forEach(d => {
+                html += `<div class="receipt-item"><span>${d.msg}</span> <span class="pts-val">+${d.pts.toLocaleString()}</span></div>`;
+            });
+            if(cand.details.length === 0) {
+                html += `<div class="receipt-item"><span>특별한 전술 이점 없음</span> <span class="pts-val">0</span></div>`;
+            }
+            html += `<div class="receipt-total"><span>총 합산 점수</span> <span class="total-val">${cand.score.toLocaleString()} PTS</span></div>`;
+            
+            receipt.innerHTML = html;
+            modal.classList.add('show');
+        }
+
+        function closeReasonModal() {
+            document.getElementById('reasonModal').classList.remove('show');
+        }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>
